@@ -41,6 +41,7 @@ object StateHolder {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CgmStore.init(applicationContext)
         val state = StateHolder.state ?: AppState(Storage(applicationContext)).also { StateHolder.state = it }
         setContent {
             GramyTheme { GramyApp(state) }

@@ -3,6 +3,13 @@
 package sk.gramy.app
 
 import android.content.Intent
+import android.provider.Settings as AndroidSettings
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,6 +51,60 @@ fun SettingsScreen(state: AppState) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        SectionCard("Dexcom G6 – automatická glykémia") {
+            // stav povolenia sa obnoví pri návrate do aplikácie
+            var resumeTick by remember { mutableIntStateOf(0) }
+            val lifecycleOwner = LocalLifecycleOwner.current
+            DisposableEffect(lifecycleOwner) {
+                val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) resumeTick++ }
+                lifecycleOwner.lifecycle.addObserver(obs)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+            }
+            val enabled = remember(resumeTick) {
+                NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
+            }
+
+            ResultRow(
+                "Prístup k notifikáciám",
+                if (enabled) "povolený" else "vypnutý",
+                if (enabled) GoodGreen else MaterialTheme.colorScheme.error,
+            )
+            if (!enabled) {
+                Text(
+                    "Gramy si bude čítať glykémiu z notifikácie Dexcom aplikácie. Do senzora ani pumpy nič neposiela.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Button(
+                onClick = { ctx.startActivity(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(if (enabled) "Nastavenia prístupu" else "Povoliť prístup (zapnúť „Gramy“)") }
+
+            val last = CgmStore.latest()
+            if (last != null) {
+                val ageMin = (System.currentTimeMillis() - last.time) / 60_000L
+                ResultRow(
+                    "Posledná hodnota",
+                    "${last.mmol.f(1)} mmol/l (pred $ageMin min, ${CgmStore.lastSource})",
+                )
+            } else {
+                Text("Zatiaľ neprišla žiadna hodnota zo senzora.", style = MaterialTheme.typography.bodySmall)
+            }
+            if (CgmStore.lastRawText.isNotBlank()) {
+                Text(
+                    "Posledný text z Dexcom notifikácie: ${CgmStore.lastRawText}",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Text(
+                "Ak hodnoty neprichádzajú: v telefóne otvor Nastavenia → Aplikácie → Dexcom G6 → Upozornenia " +
+                    "a zapni všetky kategórie (aj tichú / trvalú notifikáciu). Glykémia musí byť vidieť v hornej lište.\n\n" +
+                    "Druhá možnosť: aplikácia xDrip+ v režime Companion app → Inter-app settings → Broadcast locally " +
+                    "ZAP. a Identify receiver: sk.gramy.app",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+
         SectionCard("Sacharidová jednotka") {
             Text("Koľko gramov sacharidov je 1 SJ (na Slovensku sa bežne používa 10 g, chlebová jednotka = 12 g).",
                 style = MaterialTheme.typography.bodySmall)
@@ -140,7 +201,7 @@ fun SettingsScreen(state: AppState) {
         }
 
         Column(Modifier.padding(horizontal = 4.dp)) {
-            Text("Gramy 1.0", style = MaterialTheme.typography.labelLarge)
+            Text("Gramy 1.1", style = MaterialTheme.typography.labelLarge)
             Text(
                 "Údaje sa ukladajú len v tomto telefóne. Nutričné hodnoty zo skenera pochádzajú z otvorenej databázy " +
                     "Open Food Facts – vždy ich porovnajte s obalom. Aplikácia nenahrádza rady lekára.",

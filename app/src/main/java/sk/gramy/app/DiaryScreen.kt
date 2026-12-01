@@ -123,6 +123,35 @@ fun DiaryScreen(state: AppState, onMessage: (String) -> Unit) {
             }
         }
 
+        val cgm = CgmStore.forDay(date)
+        if (cgm.isNotEmpty()) {
+            item {
+                SectionCard("Glykémia zo senzora") {
+                    GlucoseChart(
+                        date = date,
+                        readings = cgm,
+                        mealTimesMin = meals.mapNotNull { m ->
+                            m.time.split(":").takeIf { it.size == 2 }?.let { p ->
+                                val h = p[0].toIntOrNull()
+                                val mi = p[1].toIntOrNull()
+                                if (h != null && mi != null) h * 60 + mi else null
+                            }
+                        },
+                        settings = s,
+                    )
+                    Text("Oranžové čiary = jedlá z denníka", style = MaterialTheme.typography.bodySmall)
+                    val avg = cgm.map { it.mmol }.average()
+                    ResultRow("Priemer", avg.f(1), glucoseColor(avg, s))
+                    val tir = cgm.count { it.mmol >= s.glucoseLow && it.mmol <= s.glucoseHigh } * 100 / cgm.size
+                    val below = cgm.count { it.mmol < s.glucoseLow } * 100 / cgm.size
+                    val above = cgm.count { it.mmol > s.glucoseHigh } * 100 / cgm.size
+                    ResultRow("V rozsahu", "$tir %", GoodGreen)
+                    ResultRow("Pod / nad rozsahom", "$below % / $above %")
+                    ResultRow("Min / max", "${cgm.minOf { it.mmol }.f(1)} / ${cgm.maxOf { it.mmol }.f(1)}")
+                }
+            }
+        }
+
         item { Text("Jedlá", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
         if (meals.isEmpty()) {
             item { Text("Žiadne jedlá. Pridáte ich v kalkulačke tlačidlom „Pridať do denníka“.") }
@@ -140,6 +169,19 @@ fun DiaryScreen(state: AppState, onMessage: (String) -> Unit) {
                                 "${(m.carbs / s.sjGrams).f(1)} SJ",
                             style = MaterialTheme.typography.bodySmall,
                         )
+                        CgmStore.mealEffect(m.date, m.time)?.let { (before, peak) ->
+                            val rise = peak - before
+                            Text(
+                                "Glykémia ${before.f(1)} → max ${peak.f(1)} do 2 h (+${rise.coerceAtLeast(0.0).f(1)})",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = when {
+                                    rise < 3 -> GoodGreen
+                                    rise < 5 -> WarnOrange
+                                    else -> MaterialTheme.colorScheme.error
+                                },
+                            )
+                        }
                     }
                     IconButton(onClick = { state.deleteDiary(m) }) {
                         Icon(Icons.Filled.Delete, contentDescription = "Zmazať")
@@ -149,7 +191,7 @@ fun DiaryScreen(state: AppState, onMessage: (String) -> Unit) {
         }
 
         item {
-            SectionCard("Glykémia (mmol/l)") {
+            SectionCard("Ručné merania glykémie (mmol/l)") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     NumField("Hodnota", gValue, { gValue = it }, Modifier.weight(1f))
                     OutlinedTextField(

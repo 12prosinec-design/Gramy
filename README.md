@@ -14,6 +14,8 @@ Android aplikácia, ktorá z hodnôt na obale (na 100 g) vypočíta, koľko cukr
 - **Uložené výrobky** – s vyhľadávaním a obľúbenými.
 - **Denník** – jedlá za deň, súčet sacharidov/cukrov/SJ, denné limity, 7-dňový priemer.
 - **Glykémia** – zápis meraní, farebné označenie mimo cieľového rozsahu, priemer, % v rozsahu, pripomienka pravidla 15 pri hypoglykémii.
+- **Dexcom G6** – glykémia sa načíta automaticky z notifikácie Dexcom aplikácie (alebo z xDrip+): aktuálna hodnota s trendom, graf dňa, čas v rozsahu a vplyv každého jedla na glykémiu (pred jedlom → maximum do 2 h).
+- **Do pumpy** – zaokrúhlené gramy sacharidov na zadanie do bolusového kalkulátora pumpy (napr. t:slim X2).
 - **Orientačný výpočet inzulínu** (voliteľné) – podľa pomeru od lekára.
 - **Export denníka** (CSV) – napr. pre diabetológa.
 

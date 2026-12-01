@@ -20,6 +20,10 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -54,6 +58,30 @@ fun CalculatorScreen(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // ---------- Aktuálna glykémia zo senzora ----------
+        CgmStore.current()?.let { r ->
+            val ageMin = ((System.currentTimeMillis() - r.time) / 60_000L).toInt()
+            Card(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Glykémia teraz", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${r.mmol.f(1)} ${CgmStore.trendArrow()}",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = glucoseColor(r.mmol, s),
+                    )
+                    Text(
+                        if (ageMin < 1) "práve teraz" else "pred $ageMin min",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
+
         // ---------- Výrobok ----------
         SectionCard("Výrobok") {
             OutlinedTextField(
@@ -169,6 +197,21 @@ fun CalculatorScreen(
                     BigValue("Cukry", n.sugar?.let { "${it.f(1)} g" } ?: "–", color = MaterialTheme.colorScheme.primary)
                     BigValue("Sacharidy", n.carbs?.let { "${it.f(1)} g" } ?: "–")
                     BigValue("SJ", n.sj?.f(1) ?: "–")
+                }
+                n.carbs?.let { carbs ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            "Do pumpy zadaj: ${Math.round(carbs)} g sacharidov",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
                 }
                 ResultRow("Porcia", "${grams.f(1)} g")
                 n.kcal?.let { ResultRow("Energia", "${it.f(0)} kcal") }
